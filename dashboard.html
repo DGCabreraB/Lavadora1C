@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resumen | Control de Lavandería</title>
+  <link rel="stylesheet" href="css/base.css?v=20261203">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261203">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Control de Lavandería</h1>
+    <div class="topbar-user">
+      <span id="userName"></span>
+      <button class="btn btn-ghost" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="titulo-fila">
+      <h2>Resumen</h2>
+      <div class="filtro">
+        <label for="periodo">Periodo</label>
+        <select id="periodo">
+          <option value="hoy">Hoy</option>
+          <option value="mes">Este mes</option>
+          <option value="todo">Todo el tiempo</option>
+        </select>
+      </div>
+    </div>
+
+    <section class="resumen" aria-label="Resumen del periodo">
+      <article class="stat">
+        <span class="stat-label">Lavadas</span>
+        <strong class="stat-valor" id="totalLavadas">0</strong>
+      </article>
+      <article class="stat ingreso">
+        <span class="stat-label">Dinero ingresado</span>
+        <strong class="stat-valor" id="totalIngresos">$0</strong>
+      </article>
+      <article class="stat gasto">
+        <span class="stat-label">Dinero gastado</span>
+        <strong class="stat-valor" id="totalGastos">$0</strong>
+      </article>
+      <article class="stat ganancia" id="cardGanancia">
+        <span class="stat-label">Ganancia neta</span>
+        <strong class="stat-valor" id="totalGanancia">$0</strong>
+      </article>
+    </section>
+
+    <section class="acciones" aria-label="Acciones">
+      <button class="btn btn-primary" id="abrirLavada" type="button">Registrar una lavada</button>
+      <button class="btn btn-secondary" id="abrirGasto" type="button">Registrar un gasto</button>
+      <button class="btn btn-pendientes" id="abrirPendientes" type="button">
+        Pendientes por pagar <span id="cantidadPendientes">0</span>
+      </button>
+    </section>
+
+    <section class="panel historial-panel" aria-label="Historial">
+      <button class="historial-header" id="botonHistorial" type="button" aria-expanded="false" aria-controls="contenidoHistorial">
+        <span class="historial-titulo">
+          <span class="triangulo-historial" aria-hidden="true">▼</span>
+          <strong>Historial</strong>
+        </span>
+        <span id="cantidadHistorial">0 registros</span>
+      </button>
+      <div class="tabla-scroll" id="contenidoHistorial" hidden>
+        <div class="historial-filtros">
+          <label for="filtroHistorial">Mostrar</label>
+          <select id="filtroHistorial">
+            <option value="todo">Todo</option>
+            <option value="lavadas">Lavadas</option>
+            <option value="gastos">Gastos</option>
+          </select>
+        </div>
+        <table class="historial-tabla">
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Fecha y hora</th>
+              <th>Detalle</th>
+              <th class="num">Valor</th>
+              <th>Estado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tablaHistorialLavadas"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="registro-dialog lavada-dialog" id="dialogLavada">
+    <section class="panel modal-panel" aria-label="Registrar lavada">
+      <div class="modal-header">
+        <h3>Registrar lavada</h3>
+        <button class="btn-cerrar" type="button" data-cerrar="dialogLavada" aria-label="Cerrar">×</button>
+      </div>
+
+      <div id="lavadaPasoCliente">
+        <p class="paso-ayuda">¿A quién se le está lavando?</p>
+
+        <div class="busqueda-cliente">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+            <circle cx="11" cy="11" r="6"></circle>
+            <path d="m16 16 4 4"></path>
+          </svg>
+          <label class="sr-only" for="buscarCliente">Buscar o escribir el nombre completo</label>
+          <input id="buscarCliente" type="search" autocomplete="off" placeholder="Buscar o escribir nombre completo">
+        </div>
+
+        <div class="clientes-resultados" id="clientesResultados" aria-live="polite"></div>
+      </div>
+
+      <div id="lavadaPasoSeleccionado" hidden>
+        <p class="paso-ayuda">Lavada seleccionada para:</p>
+        <div class="cliente-seleccionado">
+          <span id="nombreClienteSeleccionado"></span>
+          <button class="btn-cambiar" id="cambiarCliente" type="button">Cambiar cliente</button>
+        </div>
+
+        <h4 class="catalogo-titulo">Selecciona lo que se va a lavar</h4>
+        <div class="catalogo" id="catalogoLavadas"></div>
+
+        <div class="factura-mini">
+          <div><span>Artículos</span><strong id="lavadaCantidadArticulos">0</strong></div>
+          <div><span>Total</span><strong id="lavadaTotal">$ 0</strong></div>
+        </div>
+
+        <button class="btn btn-primary" id="guardarLavadaPendiente" type="button" disabled>Guardar lavada pendiente</button>
+      </div>
+    </section>
+  </dialog>
+
+  <dialog class="registro-dialog pendientes-dialog" id="dialogPendientes">
+    <section class="panel modal-panel" aria-label="Lavadas pendientes por pagar">
+      <div class="modal-header">
+        <h3>Lavadas pendientes</h3>
+        <button class="btn-cerrar" type="button" data-cerrar="dialogPendientes" aria-label="Cerrar">×</button>
+      </div>
+      <div class="pendientes-lista" id="pendientesLista"></div>
+    </section>
+  </dialog>
+
+  <dialog class="registro-dialog factura-dialog" id="dialogFactura">
+    <section class="panel modal-panel" aria-label="Factura de lavada">
+      <div class="modal-header">
+        <h3>Factura</h3>
+        <button class="btn-cerrar" type="button" data-cerrar="dialogFactura" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="factura-cabecera">
+        <div><span>Cliente</span><strong id="facturaCliente">—</strong></div>
+        <div><span>Fecha</span><strong id="facturaFecha">—</strong></div>
+      </div>
+      <div class="factura-items" id="facturaItems"></div>
+      <div class="factura-total"><span>Total a pagar</span><strong id="facturaTotal">$ 0</strong></div>
+
+      <div class="pago-opciones" id="pagoOpciones">
+        <button class="btn btn-pago pago-nequi" id="mostrarNequi" type="button" aria-label="Pagar con Nequi">
+          <img src="assets/nequi.png" alt="Nequi">
+        </button>
+        <button class="btn btn-pago pago-breb" id="mostrarBreB" type="button" aria-label="Pagar con Bre-B">
+          <img src="assets/bre-b.png" alt="Bre-B">
+        </button>
+      </div>
+
+      <div class="pago-confirmado" id="pagoConfirmado" hidden>
+        <div>
+          <span>Pago confirmado con</span>
+          <strong id="metodoPagoConfirmado">—</strong>
+        </div>
+        <div class="pago-hora">
+          <span>Hora de confirmación</span>
+          <strong id="horaConfirmacionPago">—</strong>
+        </div>
+      </div>
+
+      <div class="qr-contenedor" id="qrContenedor" hidden>
+        <strong id="qrTitulo">Código QR</strong>
+        <img id="qrImagen" alt="Código QR de pago">
+        <p id="qrDetalle"></p>
+      </div>
+
+      <button class="btn btn-confirmar" id="confirmarPago" type="button">Pago confirmado</button>
+    </section>
+  </dialog>
+
+  <dialog class="registro-dialog" id="dialogGasto">
+    <form class="panel modal-panel" id="formGasto" autocomplete="off" method="dialog">
+      <div class="modal-header">
+        <h3>Registrar gasto</h3>
+        <button class="btn-cerrar" type="button" data-cerrar="dialogGasto" aria-label="Cerrar">×</button>
+      </div>
+      <label for="gt-concepto">Concepto</label>
+      <input id="gt-concepto" name="concepto" type="text" placeholder="Ej: Detergente, luz, agua">
+      <label for="gt-monto">Valor gastado</label>
+      <input id="gt-monto" name="monto" type="text" inputmode="numeric" placeholder="0" required>
+      <p class="form-error" id="gastoError" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Guardar gasto</button>
+    </form>
+  </dialog>
+
+  <script src="js/config.js?v=20261203"></script>
+  <script src="js/auth.js?v=20261203"></script>
+  <script src="js/storage.js?v=20261203"></script>
+  <script src="js/resumen.js?v=20261203"></script>
+  <script src="js/dashboard.js?v=20261203"></script>
+</body>
+</html>
